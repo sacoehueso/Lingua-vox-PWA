@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>LinguaVox — Práctica de Pronunciación</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LinguaVox">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #1e1e2e;
+    --text: #e8e8f0;
+    --muted: #5a5a7a;
+    --accent-en: #00d4aa;
+    --accent-fr: #ff6b6b;
+    --accent-ja: #ffd93d;
+    --glow-en: rgba(0,212,170,0.15);
+    --glow-fr: rgba(255,107,107,0.15);
+    --glow-ja: rgba(255,217,61,0.15);
+    --active: var(--accent-en);
+    --active-glow: var(--glow-en);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+    padding: 24px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 20px 0 0;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .logo span {
+    color: var(--active);
+    transition: color 0.4s;
+  }
+
+  .version-tag {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding-bottom: 4px;
+  }
+
+  /* Language selector */
+  .lang-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .lang-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.25s ease;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .lang-btn .flag { font-size: 1.8rem; filter: grayscale(0.6); transition: filter 0.25s; }
+  .lang-btn:hover { border-color: var(--muted); color: var(--text); }
+  .lang-btn:hover .flag { filter: grayscale(0); }
+
+  .lang-btn.active-en { border-color: var(--accent-en); color: var(--accent-en); background: var(--glow-en); box-shadow: 0 0 20px var(--glow-en); }
+  .lang-btn.active-fr { border-color: var(--accent-fr); color: var(--accent-fr); background: var(--glow-fr); box-shadow: 0 0 20px var(--glow-fr); }
+  .lang-btn.active-ja { border-color: var(--accent-ja); color: var(--accent-ja); background: var(--glow-ja); box-shadow: 0 0 20px var(--glow-ja); }
+  .lang-btn.active-en .flag, .lang-btn.active-fr .flag, .lang-btn.active-ja .flag { filter: grayscale(0); }
+
+  /* Level bar */
+  .level-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .level-label { font-size: 0.65rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-right: 4px; }
+
+  .level-btn {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .level-btn.active {
+    background: var(--active-glow);
+    border-color: var(--active);
+    color: var(--active);
+  }
+
+  /* Phrase card */
+  .phrase-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.4s, box-shadow 0.4s;
+  }
+
+  .phrase-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--active), transparent);
+    opacity: 0.6;
+    transition: background 0.4s;
+  }
+
+  .phrase-number {
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .nav-btns { display: flex; gap: 8px; }
+
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 28px; height: 28px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover { border-color: var(--active); color: var(--active); }
+
+  .phrase-target {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    color: var(--text);
+    min-height: 64px;
+  }
+
+  .phrase-translation {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 20px;
+  }
+
+  .phonetic {
+    display: inline-block;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    color: var(--active);
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+    transition: color 0.4s;
+  }
+
+  /* Audio reference btn */
+  .listen-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-bottom: 4px;
+  }
+
+  .listen-btn:hover { border-color: var(--active); color: var(--active); }
+
+  .listen-btn .icon { font-size: 1rem; }
+
+  /* Record button */
+  .record-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 0;
+  }
+
+  .record-btn {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    outline: none;
+  }
+
+  .record-btn::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+
+  .record-btn:hover { transform: scale(1.05); border-color: var(--active); box-shadow: 0 0 30px var(--active-glow); }
+  .record-btn:hover::before { border-color: var(--active); inset: -10px; opacity: 0.4; }
+
+  .record-btn.recording {
+    background: rgba(255,50,50,0.15);
+    border-color: #ff3232;
+    box-shadow: 0 0 40px rgba(255,50,50,0.3);
+    animation: pulse-ring 1.2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-ring {
+    0%, 100% { box-shadow: 0 0 20px rgba(255,50,50,0.2); }
+    50% { box-shadow: 0 0 50px rgba(255,50,50,0.5), 0 0 80px rgba(255,50,50,0.2); }
+  }
+
+  .record-status {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    height: 16px;
+  }
+
+  /* Waveform visualizer */
+  .waveform {
+    width: 100%;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .waveform.active { opacity: 1; }
+
+  .wave-bar {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--active);
+    animation: wave 0.8s ease-in-out infinite;
+    transform-origin: bottom;
+  }
+
+  @keyframes wave {
+    0%, 100% { height: 4px; }
+    50% { height: 24px; }
+  }
+
+  .wave-bar:nth-child(1) { animation-delay: 0s; }
+  .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(5) { animation-delay: 0.15s; }
+  .wave-bar:nth-child(6) { animation-delay: 0.05s; }
+  .wave-bar:nth-child(7) { animation-delay: 0.25s; }
+  .wave-bar:nth-child(8) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(9) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(10) { animation-delay: 0s; }
+
+  /* Result */
+  .result-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-panel.show { display: flex; }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-label {
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .score-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    transition: color 0.3s;
+  }
+
+  .score-great { color: var(--accent-en); }
+  .score-ok { color: var(--accent-ja); }
+  .score-low { color: var(--accent-fr); }
+
+  .result-text {
+    font-size: 0.85rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .heard-text {
+    font-size: 0.75rem;
+    color: var(--muted);
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .heard-label { color: var(--muted); flex-shrink: 0; }
+
+  .word-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    margin: 2px;
+  }
+
+  .word-match { background: rgba(0,212,170,0.15); color: var(--accent-en); border: 1px solid rgba(0,212,170,0.3); }
+  .word-miss  { background: rgba(255,107,107,0.12); color: var(--accent-fr); border: 1px solid rgba(255,107,107,0.3); }
+
+  .feedback-msg {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-style: italic;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+
+  /* Progress dots */
+  .progress-track {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .dot.done { background: var(--active); }
+  .dot.current { background: var(--active); box-shadow: 0 0 8px var(--active); transform: scale(1.3); }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--active);
+    transition: color 0.4s;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Warning for unsupported */
+  .warning {
+    background: rgba(255,217,61,0.08);
+    border: 1px solid rgba(255,217,61,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.75rem;
+    color: var(--accent-ja);
+    display: none;
+  }
+
+  /* Permission overlay */
+  .perm-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    transition: opacity 0.5s ease;
+  }
+
+  .perm-overlay.hiding {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .perm-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px 32px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .perm-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-en), var(--accent-fr), var(--accent-ja), transparent);
+  }
+
+  .perm-icon {
+    font-size: 3.5rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .perm-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .perm-title span { color: var(--accent-en); }
+
+  .perm-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 300px;
+  }
+
+  .perm-langs {
+    display: flex;
+    gap: 12px;
+    font-size: 1.6rem;
+  }
+
+  .perm-btn {
+    background: var(--accent-en);
+    color: #0a0a0f;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 32px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .perm-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,212,170,0.3); }
+  .perm-btn:active { transform: translateY(0); }
+
+  .perm-btn.denied {
+    background: rgba(255,107,107,0.15);
+    color: var(--accent-fr);
+    border: 1px solid var(--accent-fr);
+  }
+
+  .perm-skip {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    background: none;
+    border: none;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .perm-skip:hover { color: var(--text); }
+
+  .perm-status {
+    font-size: 0.7rem;
+    color: var(--muted);
+    min-height: 18px;
+    transition: color 0.3s;
+  }
+
+  .perm-status.ok { color: var(--accent-en); }
+  .perm-status.err { color: var(--accent-fr); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- Permission overlay -->
+<div class="perm-overlay" id="permOverlay">
+  <div class="perm-card">
+    <div class="perm-icon">🎙️</div>
+    <div class="perm-langs">🇺🇸 🇫🇷 🇯🇵</div>
+    <div class="perm-title">Lingua<span>Vox</span></div>
+    <div class="perm-desc">
+      Para evaluar tu pronunciación necesitamos acceso a tu micrófono.<br><br>
+      Al hacer clic, tu browser te pedirá confirmar el permiso.
+    </div>
+    <div class="perm-status" id="permStatus"></div>
+    <button class="perm-btn" id="permBtn" onclick="requestMicPermission()">
+      🎤 &nbsp; Permitir micrófono
+    </button>
+    <button class="perm-skip" onclick="skipPermission()">Continuar sin micrófono</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <header>
+    <div class="logo">Lingua<span>Vox</span></div>
+    <div class="version-tag">Proto v0.1</div>
+  </header>
+
+  <!-- Language selector -->
+  <div class="lang-selector">
+    <button class="lang-btn active-en" onclick="setLang('en')" id="btn-en">
+      <span class="flag">🇺🇸</span>
+      English
+    </button>
+    <button class="lang-btn" onclick="setLang('fr')" id="btn-fr">
+      <span class="flag">🇫🇷</span>
+      Français
+    </button>
+    <button class="lang-btn" onclick="setLang('ja')" id="btn-ja">
+      <span class="flag">🇯🇵</span>
+      日本語
+    </button>
+  </div>
+
+  <!-- Level bar -->
+  <div class="level-bar">
+    <span class="level-label">Nivel</span>
+    <button class="level-btn active" onclick="setLevel(0)" id="lv0">Frases</button>
+    <button class="level-btn" onclick="setLevel(1)" id="lv1">Diálogo</button>
+    <button class="level-btn" onclick="setLevel(2)" id="lv2">Conv.</button>
+  </div>
+
+  <!-- Phrase card -->
+  <div class="phrase-card" id="phraseCard">
+    <div class="phrase-number">
+      <span id="phraseCounter">FRASE 1 / 8</span>
+      <div class="nav-btns">
+        <button class="nav-btn" onclick="prevPhrase()" title="Anterior">‹</button>
+        <button class="nav-btn" onclick="nextPhrase()" title="Siguiente">›</button>
+      </div>
+    </div>
+    <div class="phrase-target" id="phraseTarget">Hello, how are you?</div>
+    <div class="phonetic" id="phrasePhonetic">/həˈloʊ haʊ ɑr juː/</div>
+    <div class="phrase-translation" id="phraseTranslation">Hola, ¿cómo estás?</div>
+    <button class="listen-btn" onclick="speakPhrase()" id="listenBtn">
+      <span class="icon">🔊</span> Escuchar pronunciación
+    </button>
+  </div>
+
+  <!-- Record section -->
+  <div class="record-section">
+    <div class="waveform" id="waveform">
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+    </div>
+    <button class="record-btn" id="recordBtn" onclick="toggleRecording()">🎤</button>
+    <div class="record-status" id="recordStatus">Toca para hablar</div>
+  </div>
+
+  <div class="warning" id="warningBox">
+    ⚠️ Tu navegador no soporta Web Speech API. Prueba en Chrome o Edge.
+  </div>
+
+  <!-- Result panel -->
+  <div class="result-panel" id="resultPanel">
+    <div class="result-header">
+      <span class="result-label">Resultado</span>
+      <span class="score-badge" id="scoreBadge">—</span>
+    </div>
+    <div class="heard-text" id="heardText"></div>
+    <div class="feedback-msg" id="feedbackMsg"></div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-track" id="progressTrack"></div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-value" id="statAttempts">0</div>
+      <div class="stat-label">Intentos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statScore">—</div>
+      <div class="stat-label">Mejor score</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statDone">0</div>
+      <div class="stat-label">Completadas</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────
+const phrases = {
+  en: {
+    0: [
+      { text: "Hello, how are you?", phonetic: "/həˈloʊ haʊ ɑr juː/", translation: "Hola, ¿cómo estás?" },
+      { text: "Good morning!", phonetic: "/ɡʊd ˈmɔːrnɪŋ/", translation: "¡Buenos días!" },
+      { text: "What is your name?", phonetic: "/wɒt ɪz jɔːr neɪm/", translation: "¿Cuál es tu nombre?" },
+      { text: "Nice to meet you.", phonetic: "/naɪs tə miːt juː/", translation: "Mucho gusto." },
+      { text: "Thank you very much.", phonetic: "/θæŋk juː ˈvɛri mʌtʃ/", translation: "Muchas gracias." },
+      { text: "Where is the bathroom?", phonetic: "/wɛr ɪz ðə ˈbæθruːm/", translation: "¿Dónde está el baño?" },
+      { text: "I don't understand.", phonetic: "/aɪ doʊnt ʌndərˈstænd/", translation: "No entiendo." },
+      { text: "Can you repeat that?", phonetic: "/kæn juː rɪˈpiːt ðæt/", translation: "¿Puedes repetir eso?" },
+    ],
+    1: [
+      { text: "What time does the store open?", phonetic: "/wɒt taɪm dʌz ðə stɔːr ˈoʊpən/", translation: "¿A qué hora abre la tienda?" },
+      { text: "I would like a coffee, please.", phonetic: "/aɪ wʊd laɪk ə ˈkɒfi pliːz/", translation: "Quisiera un café, por favor." },
+      { text: "How much does this cost?", phonetic: "/haʊ mʌtʃ dʌz ðɪs kɒst/", translation: "¿Cuánto cuesta esto?" },
+      { text: "Could you help me, please?", phonetic: "/kʊd juː hɛlp miː pliːz/", translation: "¿Me podría ayudar, por favor?" },
+      { text: "I'm looking for the train station.", phonetic: "/aɪm ˈlʊkɪŋ fɔːr ðə treɪn ˈsteɪʃən/", translation: "Estoy buscando la estación de tren." },
+      { text: "Do you speak Spanish?", phonetic: "/duː juː spiːk ˈspænɪʃ/", translation: "¿Hablas español?" },
+    ],
+    2: [
+      { text: "Excuse me, how do I get to the airport?", phonetic: "/ɪkˈskjuːz miː haʊ duː aɪ ɡɛt tə ðə ˈɛrpɔːrt/", translation: "Perdón, ¿cómo llego al aeropuerto?" },
+      { text: "I have a reservation under my name.", phonetic: "/aɪ hæv ə ˌrɛzərˈveɪʃən ˈʌndər maɪ neɪm/", translation: "Tengo una reserva a mi nombre." },
+      { text: "The weather is beautiful today, isn't it?", phonetic: "/ðə ˈwɛðər ɪz ˈbjuːtɪfəl təˈdeɪ ˈɪznt ɪt/", translation: "El clima está hermoso hoy, ¿verdad?" },
+      { text: "I'd like to order the salmon, please.", phonetic: "/aɪd laɪk tə ˈɔːrdər ðə ˈsæmən pliːz/", translation: "Quisiera ordenar el salmón, por favor." },
+    ],
+  },
+  fr: {
+    0: [
+      { text: "Bonjour, comment allez-vous ?", phonetic: "/bɔ̃ʒuʁ kɔmɑ̃ ale vu/", translation: "Buenos días, ¿cómo está usted?" },
+      { text: "Bonne nuit !", phonetic: "/bɔn nɥi/", translation: "¡Buenas noches!" },
+      { text: "Comment vous appelez-vous ?", phonetic: "/kɔmɑ̃ vu zaple vu/", translation: "¿Cómo se llama usted?" },
+      { text: "Enchanté de vous rencontrer.", phonetic: "/ɑ̃ʃɑ̃te də vu ʁɑ̃kɔ̃tʁe/", translation: "Encantado de conocerle." },
+      { text: "Merci beaucoup.", phonetic: "/mɛʁsi boku/", translation: "Muchas gracias." },
+      { text: "Où sont les toilettes ?", phonetic: "/u sɔ̃ le twalɛt/", translation: "¿Dónde están los baños?" },
+      { text: "Je ne comprends pas.", phonetic: "/ʒə nə kɔ̃pʁɑ̃ pa/", translation: "No entiendo." },
+      { text: "Pouvez-vous répéter ?", phonetic: "/puve vu ʁepete/", translation: "¿Puede repetir?" },
+    ],
+    1: [
+      { text: "À quelle heure ouvre le magasin ?", phonetic: "/a kɛl œʁ uvʁ lə maɡazɛ̃/", translation: "¿A qué hora abre la tienda?" },
+      { text: "Je voudrais un café, s'il vous plaît.", phonetic: "/ʒə vudʁɛ œ̃ kafe sil vu plɛ/", translation: "Quisiera un café, por favor." },
+      { text: "Combien coûte ceci ?", phonetic: "/kɔ̃bjɛ̃ kut səsi/", translation: "¿Cuánto cuesta esto?" },
+      { text: "Pourriez-vous m'aider, s'il vous plaît ?", phonetic: "/puʁje vu mede sil vu plɛ/", translation: "¿Podría ayudarme, por favor?" },
+      { text: "Je cherche la gare.", phonetic: "/ʒə ʃɛʁʃ la ɡaʁ/", translation: "Estoy buscando la estación." },
+      { text: "Parlez-vous espagnol ?", phonetic: "/paʁle vu ɛspaɲɔl/", translation: "¿Habla español?" },
+    ],
+    2: [
+      { text: "Excusez-moi, comment aller à l'aéroport ?", phonetic: "/ɛkskyze mwa kɔmɑ̃ ale a laɛʁopɔʁ/", translation: "Disculpe, ¿cómo llego al aeropuerto?" },
+      { text: "J'ai une réservation à mon nom.", phonetic: "/ʒe yn ʁezɛʁvasjɔ̃ a mɔ̃ nɔ̃/", translation: "Tengo una reserva a mi nombre." },
+      { text: "Il fait beau aujourd'hui, n'est-ce pas ?", phonetic: "/il fɛ bo oʒuʁdɥi nɛs pa/", translation: "Hace buen tiempo hoy, ¿verdad?" },
+      { text: "Je voudrais commander le saumon, s'il vous plaît.", phonetic: "/ʒə vudʁɛ kɔmɑ̃de lə somɔ̃ sil vu plɛ/", translation: "Quisiera ordenar el salmón, por favor." },
+    ],
+  },
+  ja: {
+    0: [
+      { text: "こんにちは、お元気ですか？", phonetic: "Konnichiwa, ogenki desu ka?", translation: "Hola, ¿cómo estás?" },
+      { text: "おはようございます！", phonetic: "Ohayou gozaimasu!", translation: "¡Buenos días!" },
+      { text: "お名前は何ですか？", phonetic: "Onamae wa nan desu ka?", translation: "¿Cuál es tu nombre?" },
+      { text: "はじめまして。", phonetic: "Hajimemashite.", translation: "Mucho gusto / Encantado de conocerte." },
+      { text: "ありがとうございます。", phonetic: "Arigatou gozaimasu.", translation: "Muchas gracias." },
+      { text: "トイレはどこですか？", phonetic: "Toire wa doko desu ka?", translation: "¿Dónde está el baño?" },
+      { text: "わかりません。", phonetic: "Wakarimasen.", translation: "No entiendo." },
+      { text: "もう一度言ってください。", phonetic: "Mou ichido itte kudasai.", translation: "Por favor, dígalo otra vez." },
+    ],
+    1: [
+      { text: "お店は何時に開きますか？", phonetic: "Omise wa nanji ni akimasu ka?", translation: "¿A qué hora abre la tienda?" },
+      { text: "コーヒーをください。", phonetic: "Koohii wo kudasai.", translation: "Un café, por favor." },
+      { text: "これはいくらですか？", phonetic: "Kore wa ikura desu ka?", translation: "¿Cuánto cuesta esto?" },
+      { text: "手伝っていただけますか？", phonetic: "Tetsudatte itadakemasu ka?", translation: "¿Me podría ayudar?" },
+      { text: "駅はどこですか？", phonetic: "Eki wa doko desu ka?", translation: "¿Dónde está la estación?" },
+      { text: "スペイン語を話しますか？", phonetic: "Supeingo wo hanashimasu ka?", translation: "¿Habla español?" },
+    ],
+    2: [
+      { text: "すみません、空港へはどう行けばいいですか？", phonetic: "Sumimasen, kuukou e wa dou ikeba ii desu ka?", translation: "Disculpe, ¿cómo llego al aeropuerto?" },
+      { text: "私の名前で予約があります。", phonetic: "Watashi no namae de yoyaku ga arimasu.", translation: "Tengo una reserva a mi nombre." },
+      { text: "今日はいい天気ですね。", phonetic: "Kyou wa ii tenki desu ne.", translation: "Hoy hace buen tiempo, ¿verdad?" },
+      { text: "サーモンを注文したいのですが。", phonetic: "Saamon wo chuumon shitai no desu ga.", translation: "Quisiera ordenar el salmón." },
+    ],
+  },
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let currentLang = 'en';
+let currentLevel = 0;
+let currentIndex = 0;
+let isRecording = false;
+let recognition = null;
+let stats = { attempts: 0, bestScore: null, done: new Set() };
+
+const langColors = { en: '--accent-en', fr: '--accent-fr', ja: '--accent-ja' };
+const langGlows  = { en: '--glow-en',   fr: '--glow-fr',   ja: '--glow-ja' };
+const speechLang = { en: 'en-US', fr: 'fr-FR', ja: 'ja-JP' };
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+function init() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    document.getElementById('warningBox').style.display = 'block';
+    document.getElementById('recordBtn').disabled = true;
+    document.getElementById('recordBtn').style.opacity = '0.3';
+  }
+  renderPhrase();
+  renderProgress();
+  updateStats();
+}
+
+// ── LANGUAGE ──────────────────────────────────────────────────────────────
+function setLang(lang) {
+  currentLang = lang;
+  currentIndex = 0;
+  document.querySelectorAll('.lang-btn').forEach(b => b.className = 'lang-btn');
+  document.getElementById('btn-' + lang).classList.add('active-' + lang);
+
+  // Update CSS variable accents
+  const root = document.documentElement;
+  root.style.setProperty('--active', `var(${langColors[lang]})`);
+  root.style.setProperty('--active-glow', `var(${langGlows[lang]})`);
+
+  hideResult();
+  renderPhrase();
+  renderProgress();
+}
+
+// ── LEVEL ─────────────────────────────────────────────────────────────────
+function setLevel(lv) {
+  currentLevel = lv;
+  currentIndex = 0;
+  document.querySelectorAll('.level-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === lv);
+  });
+  hideResult();
+  renderPhrase();
+  renderProgress();
+}
+
+// ── PHRASE ────────────────────────────────────────────────────────────────
+function currentPhrases() {
+  return phrases[currentLang][currentLevel] || [];
+}
+
+function renderPhrase() {
+  const list = currentPhrases();
+  const p = list[currentIndex];
+  document.getElementById('phraseTarget').textContent = p.text;
+  document.getElementById('phrasePhonetic').textContent = p.phonetic;
+  document.getElementById('phraseTranslation').textContent = p.translation;
+  document.getElementById('phraseCounter').textContent = `FRASE ${currentIndex + 1} / ${list.length}`;
+  hideResult();
+}
+
+function nextPhrase() {
+  const list = currentPhrases();
+  currentIndex = (currentIndex + 1) % list.length;
+  renderPhrase();
+  renderProgress();
+}
+
+function prevPhrase() {
+  const list = currentPhrases();
+  currentIndex = (currentIndex - 1 + list.length) % list.length;
+  renderPhrase();
+  renderProgress();
+}
+
+// ── PROGRESS DOTS ─────────────────────────────────────────────────────────
+function renderProgress() {
+  const track = document.getElementById('progressTrack');
+  const list = currentPhrases();
+  track.innerHTML = '';
+  list.forEach((_, i) => {
+    const dot = document.createElement('div');
+    const key = `${currentLang}-${currentLevel}-${i}`;
+    dot.className = 'dot' + (i === currentIndex ? ' current' : '') + (stats.done.has(key) ? ' done' : '');
+    dot.onclick = () => { currentIndex = i; renderPhrase(); renderProgress(); };
+    track.appendChild(dot);
+  });
+}
+
+// ── TTS (Web Speech Synthesis) ────────────────────────────────────────────
+function speakPhrase() {
+  const p = currentPhrases()[currentIndex];
+  const utter = new SpeechSynthesisUtterance(p.text);
+  utter.lang = speechLang[currentLang];
+  utter.rate = 0.85;
+  utter.pitch = 1;
+  window.speechSynthesis.speak(utter);
+  const btn = document.getElementById('listenBtn');
+  btn.style.opacity = '0.5';
+  utter.onend = () => { btn.style.opacity = '1'; };
+}
+
+// ── RECORDING ─────────────────────────────────────────────────────────────
+function toggleRecording() {
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return;
+
+  recognition = new SpeechRecognition();
+  recognition.lang = speechLang[currentLang];
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 3;
+
+  recognition.onstart = () => {
+    isRecording = true;
+    document.getElementById('recordBtn').classList.add('recording');
+    document.getElementById('recordBtn').textContent = '⏹';
+    document.getElementById('recordStatus').textContent = 'Escuchando...';
+    document.getElementById('waveform').classList.add('active');
+    hideResult();
+  };
+
+  recognition.onresult = (event) => {
+    const results = Array.from(event.results[0]).map(r => r.transcript.toLowerCase().trim());
+    processResult(results);
+  };
+
+  recognition.onerror = (event) => {
+    stopRecording();
+    document.getElementById('recordStatus').textContent = 'Error: ' + event.error;
+  };
+
+  recognition.onend = () => { stopRecording(); };
+  recognition.start();
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) { try { recognition.stop(); } catch(e) {} }
+  document.getElementById('recordBtn').classList.remove('recording');
+  document.getElementById('recordBtn').textContent = '🎤';
+  document.getElementById('recordStatus').textContent = 'Toca para hablar';
+  document.getElementById('waveform').classList.remove('active');
+}
+
+// ── SCORING ───────────────────────────────────────────────────────────────
+function processResult(transcripts) {
+  const target = currentPhrases()[currentIndex].text.toLowerCase();
+  const targetWords = tokenize(target);
+
+  // Try best transcript
+  let bestScore = 0;
+  let bestTranscript = transcripts[0];
+
+  transcripts.forEach(t => {
+    const s = scoreTranscript(tokenize(t), targetWords);
+    if (s > bestScore) { bestScore = s; bestTranscript = t; }
+  });
+
+  stats.attempts++;
+
+  if (stats.bestScore === null || bestScore > stats.bestScore) {
+    stats.bestScore = bestScore;
+  }
+
+  if (bestScore >= 80) {
+    const key = `${currentLang}-${currentLevel}-${currentIndex}`;
+    stats.done.add(key);
+    renderProgress();
+  }
+
+  showResult(bestScore, bestTranscript, targetWords);
+  updateStats();
+}
+
+function tokenize(str) {
+  return str.replace(/[¿?¡!.,;:]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function scoreTranscript(heard, target) {
+  if (heard.length === 0) return 0;
+  let matched = 0;
+  const targetCopy = [...target];
+  heard.forEach(w => {
+    const idx = targetCopy.findIndex(t => similarity(w, t) > 0.75);
+    if (idx !== -1) { matched++; targetCopy.splice(idx, 1); }
+  });
+  const recall = matched / target.length;
+  const precision = matched / heard.length;
+  return Math.round((2 * recall * precision / (recall + precision || 1)) * 100);
+}
+
+// Normalized edit distance similarity
+function similarity(a, b) {
+  const m = a.length, n = b.length;
+  if (!m || !n) return 0;
+  const dp = Array.from({length: m+1}, (_, i) => Array.from({length: n+1}, (_, j) => j === 0 ? i : i === 0 ? j : 0));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  return 1 - dp[m][n] / Math.max(m, n);
+}
+
+function showResult(score, transcript, targetWords) {
+  const panel = document.getElementById('resultPanel');
+  const badge = document.getElementById('scoreBadge');
+  const heardEl = document.getElementById('heardText');
+  const feedbackEl = document.getElementById('feedbackMsg');
+
+  badge.textContent = score + '%';
+  badge.className = 'score-badge ' + (score >= 80 ? 'score-great' : score >= 50 ? 'score-ok' : 'score-low');
+
+  // Annotate heard words
+  const heardWords = tokenize(transcript);
+  const targetCopy = [...targetWords];
+  let html = '<span class="heard-label">Escuché:</span> ';
+  heardWords.forEach(w => {
+    const idx = targetCopy.findIndex(t => similarity(w, t) > 0.75);
+    if (idx !== -1) {
+      targetCopy.splice(idx, 1);
+      html += `<span class="word-chip word-match">${w}</span>`;
+    } else {
+      html += `<span class="word-chip word-miss">${w}</span>`;
+    }
+  });
+  heardEl.innerHTML = html;
+
+  const messages = score >= 90
+    ? ['¡Excelente pronunciación! Prácticamente perfecto.', '¡Muy bien! Sonaste como nativo/a.', 'Pronunciación impecable. ¡Sigue así!']
+    : score >= 70
+    ? ['Muy bien, algunas palabras necesitan un poco más de trabajo.', 'Buena pronunciación. Intenta hablar con más confianza.', 'Casi perfecto. Escucha el audio de referencia y vuelve a intentarlo.']
+    : score >= 40
+    ? ['Puedes mejorar. Escucha el ejemplo y presta atención a los sonidos más difíciles.', 'Buen intento. La práctica constante hace la diferencia.']
+    : ['Intenta escuchar el audio primero y repite lentamente.', 'No te desanimes, comienza más despacio.'];
+
+  feedbackEl.textContent = messages[Math.floor(Math.random() * messages.length)];
+  panel.classList.add('show');
+}
+
+function hideResult() {
+  document.getElementById('resultPanel').classList.remove('show');
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('statAttempts').textContent = stats.attempts;
+  document.getElementById('statScore').textContent = stats.bestScore !== null ? stats.bestScore + '%' : '—';
+  document.getElementById('statDone').textContent = stats.done.size;
+}
+
+// ── PERMISSION ────────────────────────────────────────────────────────────
+let micGranted = false;
+
+async function requestMicPermission() {
+  const btn = document.getElementById('permBtn');
+  const status = document.getElementById('permStatus');
+
+  btn.textContent = '⏳  Esperando permiso...';
+  btn.disabled = true;
+  status.textContent = '';
+  status.className = 'perm-status';
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Stop tracks immediately — solo necesitábamos el permiso
+    stream.getTracks().forEach(t => t.stop());
+    micGranted = true;
+    status.textContent = '✓ Micrófono habilitado';
+    status.className = 'perm-status ok';
+    btn.textContent = '✓  Listo — entrando...';
+    setTimeout(dismissOverlay, 900);
+  } catch (err) {
+    micGranted = false;
+    btn.disabled = false;
+    btn.textContent = '🎤  Intentar de nuevo';
+    btn.classList.add('denied');
+
+    if (err.name === 'NotAllowedError') {
+      status.textContent = '✗ Permiso denegado. Revisa la configuración del browser.';
+    } else if (err.name === 'NotFoundError') {
+      status.textContent = '✗ No se encontró micrófono en este dispositivo.';
+    } else {
+      status.textContent = '✗ Error: ' + err.message;
+    }
+    status.className = 'perm-status err';
+  }
+}
+
+function skipPermission() {
+  micGranted = false;
+  dismissOverlay();
+}
+
+function dismissOverlay() {
+  const overlay = document.getElementById('permOverlay');
+  overlay.classList.add('hiding');
+  setTimeout(() => overlay.remove(), 500);
+
+  if (!micGranted) {
+    document.getElementById('warningBox').style.display = 'block';
+    document.getElementById('warningBox').textContent = '⚠️ Sin acceso al micrófono. Puedes escuchar frases pero no evaluar pronunciación.';
+    document.getElementById('recordBtn').disabled = true;
+    document.getElementById('recordBtn').style.opacity = '0.3';
+  }
+}
+
+// ── SERVICE WORKER ────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .catch(err => console.log('SW error:', err));
+  });
+}
+
+// ── START ─────────────────────────────────────────────────────────────────
+// Verificar si ya tiene permiso previo
+(async () => {
+  try {
+    if (navigator.permissions) {
+      const result = await navigator.permissions.query({ name: 'microphone' });
+      if (result.state === 'granted') {
+        micGranted = true;
+        dismissOverlay();
+      }
+    }
+  } catch(e) { /* browser no soporta permissions API */ }
+})();
+
+init();
+</script>
+</body>
+</html>
